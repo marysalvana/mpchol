@@ -38,6 +38,7 @@ def mpchol(cov, bounds, m, tau=0.99, q=128, x=1 / 3, tf32=True, seed=0):
     g = torch.Generator().manual_seed(seed)
     Z = torch.randn(N, q, dtype=FP64, generator=g).to(cov(0, 0).device)
     L, kept, logdet = {}, set(), 0.0
+    previous = torch.backends.cuda.matmul.allow_tf32
     torch.backends.cuda.matmul.allow_tf32 = True
 
     for k in range(nB):
@@ -69,10 +70,10 @@ def mpchol(cov, bounds, m, tau=0.99, q=128, x=1 / 3, tf32=True, seed=0):
             if i == k:
                 Lkk = torch.linalg.cholesky(T)
                 L[k, k] = Lkk
-                norm_kk = float(torch.linalg.matrix_norm(Lkk, 2))
+                norm_kk = float(torch.linalg.eigvalsh(T)[-1]) ** 0.5     # ||L_kk||_2
                 logdet += 2 * float(torch.log(torch.diagonal(Lkk)).sum())
             else:
                 A = torch.linalg.solve_triangular(Lkk.T, T, upper=True, left=False)
                 L[i, k] = A.to(storage_format(A, norm_kk, b - eps[i]))
-    torch.backends.cuda.matmul.allow_tf32 = False
+    torch.backends.cuda.matmul.allow_tf32 = previous
     return L, logdet, kept

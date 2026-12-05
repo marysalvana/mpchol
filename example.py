@@ -6,7 +6,7 @@ from mpchol import mpchol
 
 dev = "cuda" if torch.cuda.is_available() else "cpu"
 side, nb, eta, tau = 64, 256, 1e-4, 0.99
-rng = 0.10 / 4.744                      # effective range 0.10
+rng = math.sqrt(3) * 0.10 / 4.744       # correlation 0.05 at distance 0.10
 
 g = (torch.arange(side, dtype=torch.float64) + 0.5) / side
 s = torch.cartesian_prod(g, g).to(dev)
